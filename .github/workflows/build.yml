@@ -21,11 +21,16 @@ jobs:
       - name: Unzip Project
         run: |
           unzip -o project.zip
-          ls -la
+          sed -i 's/mavenCentral()/mavenCentral(); maven { url "https:\/\/jitpack.io" }/g' FileManager/settings.gradle
           ls -la FileManager
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+
+      - name: Accept Android Licenses
+        run: yes | sdkmanager --licenses || true
 
       - name: Setup Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
