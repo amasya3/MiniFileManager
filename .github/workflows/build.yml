@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx2048m -XX:MaxMetaspaceSize=512m"
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -18,11 +20,11 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Unzip Project
+      - name: Unzip Project & Fix Dependencies
         run: |
           unzip -o project.zip
           sed -i 's/mavenCentral()/mavenCentral(); maven { url "https:\/\/jitpack.io" }/g' FileManager/settings.gradle
-          ls -la FileManager
+          sed -i "/^}/i \\\\nconfigurations.all {\n    resolutionStrategy {\n        force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'\n        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'\n        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'\n    }\n}" FileManager/app/build.gradle
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
@@ -31,6 +33,10 @@ jobs:
 
       - name: Accept Android Licenses
         run: yes | sdkmanager --licenses || true
+
+      - name: Create local.properties
+        working-directory: FileManager
+        run: echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
 
       - name: Setup Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
