@@ -1,4 +1,4 @@
-name: Build APK
+name: Build Release APK
 
 on:
   push:
@@ -20,11 +20,13 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Unzip Project & Fix Dependencies
+      - name: Unzip Project
         run: |
           unzip -o project.zip
-          sed -i 's/mavenCentral()/mavenCentral(); maven { url "https:\/\/jitpack.io" }/g' FileManager/settings.gradle
-          sed -i "/^}/i \\\\nconfigurations.all {\n    resolutionStrategy {\n        force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'\n        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'\n        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'\n    }\n}" FileManager/app/build.gradle
+          ls -la FileManager
+
+      - name: Decode Keystore
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > FileManager/release.keystore
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
@@ -43,12 +45,17 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build APK
+      - name: Build Release APK
         working-directory: FileManager
-        run: gradle assembleDebug --stacktrace
+        env:
+          KEYSTORE_PATH: release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease --stacktrace
 
-      - name: Upload APK
+      - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: FileManager-debug-apk
-          path: FileManager/app/build/outputs/apk/debug/app-debug.apk
+          name: FileManager-release-apk
+          path: FileManager/app/build/outputs/apk/release/app-release.apk
