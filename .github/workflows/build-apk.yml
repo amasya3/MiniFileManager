@@ -42,6 +42,14 @@ jobs:
           PROJECT_DIR=$(dirname "$(find extracted -name 'settings.gradle' | head -n 1)")
           echo "Project dir: $PROJECT_DIR"
           cd "$PROJECT_DIR"
+
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.enableJetifier=true
+          android.nonTransitiveRClass=true
+          EOF
+
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
             ./gradlew assembleDebug --stacktrace
